@@ -161,12 +161,16 @@ final class XFoldHalfFold {
     }
 
     private void enterHalfFold(int top, int hingeH, int windowH) {
-        if (halfFolded && Math.abs(top - splitY) <= SPLIT_EPSILON_PX) return;
-        int bottomH = windowH - top - hingeH;
-        if (bottomH <= 0) {
+        // Fixed 3:2 split of the usable area (screen minus the hinge gap):
+        // the game map gets 3/5 of the height, the command deck 2/5.
+        int usable = windowH - hingeH;
+        int mapH = usable * 3 / 5;
+        int bottomH = usable - mapH;
+        if (mapH <= 0 || bottomH <= 0) {
             exitHalfFold();
             return;
         }
+        if (halfFolded && Math.abs(mapH - splitY) <= SPLIT_EPSILON_PX) return;
         try {
             ThorBridge.setDualScreen(true);
         } catch (UnsatisfiedLinkError ignored) {
@@ -189,19 +193,19 @@ final class XFoldHalfFold {
         detach(hingeGap);
         splitLayout.removeAllViews();
         splitLayout.addView(gameView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, top));
+                ViewGroup.LayoutParams.MATCH_PARENT, mapH));
         splitLayout.addView(hingeGap, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, hingeH));
         splitLayout.addView(deck, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, bottomH));
-        // Wide bottom half (about 2504x1150): the deck switches to its wide grid.
+        // The deck keeps the bottom-half aspect so its wide grid scales to fit.
         int bottomW = activity.getWindow().getDecorView().getWidth();
         if (bottomW > 0) deck.setDesignAspect(bottomW / (float) bottomH);
         activity.setContentView(splitLayout);
         deck.start();
         halfFolded = true;
-        splitY = top;
-        Log.i(TAG, "half-fold: map top " + top + "px, hinge " + hingeH + "px, deck bottom " + bottomH + "px");
+        splitY = mapH;
+        Log.i(TAG, "half-fold: map top " + mapH + "px, hinge " + hingeH + "px, deck bottom " + bottomH + "px (3:2)");
     }
 
     private void exitHalfFold() {
