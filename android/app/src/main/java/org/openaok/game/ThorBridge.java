@@ -42,10 +42,8 @@ final class ThorBridge {
     static final int TEXT_AGE = 0, TEXT_NEXT_AGE = 1, TEXT_NAME = 2, TEXT_HELP = 3, TEXT_STRING = 4, TEXT_LABEL = 5, TEXT_GO_TO = 6;
 
     static native void setDualScreen(boolean on);
-    // X Fold 6 half-fold: match the game frame to the top area's aspect so
-    // the map fills it with no black bars and no stretching; restore on exit.
-    static native void setFoldFrame(int w, int h);
-    static native void restoreFoldFrame();
+    // X Fold 6 half-fold: stretch the map to fill the top area (no black bars).
+    static native void setFillScreen(boolean on);
     static native void pushCommand(int type, int a, int b);
     static native int snapshot(int[] out);
     static native int minimap(int[] out);

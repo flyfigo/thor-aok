@@ -98,15 +98,6 @@ bool Window::SetGameSize(int width, int height) {
     return true;
 }
 
-void Window::SetFrameAspect(int want_w, int want_h) {
-    if (want_w <= 0 || want_h <= 0) return;
-    // Keep the height the game was laid out at; only widen the frame so its
-    // aspect matches the target area. Fit() then fills that area exactly.
-    const int w = std::max(4, static_cast<int>(std::lround(
-        static_cast<long long>(game_h) * want_w / want_h)) & ~1);
-    if (w != game_w) SetGameSize(w, game_h);
-}
-
 // Fullscreen, the pointer is kept on the game's picture: out of the letterbox
 // bars, and off the strip beside a display's camera notch, which is outside
 // the window, where the mouse is not heard and the map stops scrolling.
@@ -167,6 +158,16 @@ void Window::Clear(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 }
 
 void Window::Fit(int outer_w, int outer_h, SDL_Rect& out) const {
+    if (fill_window) {
+        // X Fold 6 half-fold: stretch the frame to fill the whole top area,
+        // no letterbox bars. Fit() is also used for pointer mapping, so the
+        // stretch keeps clicks lined up with what is drawn.
+        out.x = 0;
+        out.y = 0;
+        out.w = outer_w;
+        out.h = outer_h;
+        return;
+    }
     const double scale = std::min(static_cast<double>(outer_w) / game_w,
                                   static_cast<double>(outer_h) / game_h);
     out.w = static_cast<int>(std::lround(game_w * scale));

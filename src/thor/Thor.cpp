@@ -421,25 +421,11 @@ JNIEXPORT void JNICALL Java_org_openaok_game_ThorBridge_setDualScreen(JNIEnv*, j
     Thor::SetDual(on == JNI_TRUE);
 }
 
-// X Fold 6 half-fold: the top area is much wider than the frame the game was
-// laid out at on startup, so Fit() letters it with black bars. Resize the
-// frame to the top area's aspect: Fit() then fills it edge to edge at the
-// correct proportions (no stretch). Save the original size to restore later.
-static int g_foldSavedW = 0, g_foldSavedH = 0;
-JNIEXPORT void JNICALL Java_org_openaok_game_ThorBridge_setFoldFrame(JNIEnv*, jclass, jint w, jint h) {
-    if (HAL::Window* window = HAL::MainWindow()) {
-        if (g_foldSavedW == 0) { window->GetSize(g_foldSavedW, g_foldSavedH); }
-        window->SetFrameAspect(w, h);
-    }
-}
-
-JNIEXPORT void JNICALL Java_org_openaok_game_ThorBridge_restoreFoldFrame(JNIEnv*, jclass) {
-    if (HAL::Window* window = HAL::MainWindow()) {
-        if (g_foldSavedW > 0) {
-            window->SetGameSize(g_foldSavedW, g_foldSavedH);
-            g_foldSavedW = g_foldSavedH = 0;
-        }
-    }
+// X Fold 6 half-fold only: stretch the game frame to fill the top area with
+// no letterbox bars. Separate from setDualScreen so the AYN Thor's real
+// second display keeps its aspect-preserving letterbox.
+JNIEXPORT void JNICALL Java_org_openaok_game_ThorBridge_setFillScreen(JNIEnv*, jclass, jboolean on) {
+    if (HAL::MainWindow() != nullptr) HAL::MainWindow()->SetFill(on == JNI_TRUE);
 }
 
 JNIEXPORT void JNICALL Java_org_openaok_game_ThorBridge_pushCommand(JNIEnv*, jclass, jint type, jint a, jint b) {

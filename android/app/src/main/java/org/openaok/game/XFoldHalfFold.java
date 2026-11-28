@@ -173,10 +173,8 @@ final class XFoldHalfFold {
         }
         try {
             ThorBridge.setDualScreen(true);
-            // Match the game frame to the top area's aspect: the map then
-            // fills the whole top area, correct proportions, no black bars.
-            int areaW = activity.getWindow().getDecorView().getWidth();
-            if (areaW > 0) ThorBridge.setFoldFrame(areaW, top);
+            // X Fold 6 only: stretch the map to fill the top area, no bars.
+            ThorBridge.setFillScreen(true);
         } catch (UnsatisfiedLinkError ignored) {
             // Engine not loaded; the deck will not start without it.
         }
@@ -230,8 +228,8 @@ final class XFoldHalfFold {
         activity.setContentView(gameLayout);
         try {
             ThorBridge.setDualScreen(false);
-            // Restore the frame size made at game start.
-            ThorBridge.restoreFoldFrame();
+            // Restore the normal aspect-preserving fit when leaving half-fold.
+            ThorBridge.setFillScreen(false);
         } catch (UnsatisfiedLinkError ignored) {
         }
     }
