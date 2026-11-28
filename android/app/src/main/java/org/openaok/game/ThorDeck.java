@@ -56,8 +56,10 @@ public class ThorDeck extends View {
     private static final float WIDE_ASPECT = 1.8f;
     private int W = DESIGN_W, H = DESIGN_H;
     private boolean wide;
-    // Scale and centring of the design grid inside the actual view.
-    private float s = 1f, ox, oy;
+    // Scale and centring of the design grid inside the actual view. sx/sy
+    // scale the two axes independently so the deck fills the whole X Fold 6
+    // bottom half instead of sitting letterboxed with black bars at the sides.
+    private float sx = 1f, sy = 1f, ox, oy;
     private static final long POLL_MS = 50, HOLD_MS = 420;
 
     // Colours: dark panels, thin lines, amber for what can be pressed.
@@ -355,19 +357,19 @@ public class ThorDeck extends View {
 
     @Override
     protected void onSizeChanged(int w, int hh, int ow, int oh) {
-        // Scale the design grid to the view and centre it: a wide view
-        // (X Fold 6 bottom half) would otherwise pin the deck to the
-        // top-left and leave the right side empty.
-        s = Math.min(w / (float) W, hh / (float) H);
-        ox = (w - W * s) / 2f;
-        oy = (hh - H * s) / 2f;
+        // Fill the whole view: scale each axis to the view size so the deck
+        // uses every pixel of the X Fold 6 bottom half, with no black bars.
+        sx = w / (float) W;
+        sy = hh / (float) H;
+        ox = 0;
+        oy = 0;
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         canvas.save();
         canvas.translate(ox, oy);
-        canvas.scale(s, s);
+        canvas.scale(sx, sy);
         if (!inGame) {
             drawIdle(canvas);
         } else {
@@ -759,7 +761,7 @@ public class ThorDeck extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        float x = (e.getX() - ox) / s, y = (e.getY() - oy) / s;
+        float x = (e.getX() - ox) / sx, y = (e.getY() - oy) / sy;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 pressedTile = -1;
