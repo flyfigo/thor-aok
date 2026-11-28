@@ -40,6 +40,18 @@ ARIAL = [
 ]
 
 
+# Noto Sans SC, the free OFL font the engine falls back to for Chinese: the
+# computer's own copy, if it has one. The repository never carries the file;
+# fetch it from Google Fonts (see docs/zh-cn.md) and put it where the engine
+# looks, or let the lines below copy it in when it is already installed.
+NOTO_SANS_SC = [
+    ('NotoSansSC-Regular.otf', ['/usr/share/fonts/opentype/noto/NotoSansSC-Regular.otf',
+                                '/usr/share/fonts/truetype/noto/NotoSansSC-Regular.ttf']),
+    ('NotoSansSC-Bold.otf', ['/usr/share/fonts/opentype/noto/NotoSansSC-Bold.otf',
+                             '/usr/share/fonts/truetype/noto/NotoSansSC-Bold.ttf']),
+]
+
+
 class Packer:
     """Copies files into a folder, leaving alone those already there and
     unchanged, and keeps the list of what it wrote for the manifest."""
@@ -91,6 +103,13 @@ class Packer:
             self.copy(arial[1], os.path.join(game, 'fonts', 'Arial Bold.ttf'))
         else:
             print('warning: no Arial or Liberation Sans on this computer; the game will draw without Arial.')
+        for name, paths in NOTO_SANS_SC:
+            src = next((p for p in paths if os.path.exists(p)), None)
+            if src is not None:
+                self.copy(src, os.path.join(game, 'fonts', name))
+        if not any(os.path.exists(p) for _, paths in NOTO_SANS_SC for p in paths):
+            print('note: no Noto Sans SC on this computer; Chinese text has no font unless '
+                  'NotoSansSC-Regular.otf is placed in game/fonts/ (see docs/zh-cn.md).')
         os.makedirs(os.path.join(game, 'build'), exist_ok=True)
         os.makedirs(game, exist_ok=True)
         with open(os.path.join(game, 'version.txt'), 'w', encoding='utf-8', newline='\n') as fh:

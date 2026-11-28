@@ -132,11 +132,28 @@ public class ThorDeck extends View {
         }
     };
 
+    // The deck's face. Chinese labels need a CJK face: Android falls back to
+    // the device's CJK font (Noto Sans CJK on the Thor) for the characters
+    // serif lacks, so the deck works with no bundled font. A free OFL font
+    // placed in assets/fonts/ (Noto Sans SC, see docs/zh-cn.md) wins when
+    // present; anything else falls back to the system serif face.
+    private static Typeface deckTypeface(Context context) {
+        for (String name : new String[]{"fonts/NotoSansSC-Regular.otf",
+                                        "fonts/NotoSansSC-Regular.ttf"}) {
+            try {
+                return Typeface.createFromAsset(context.getAssets(), name);
+            } catch (RuntimeException ignored) {
+                // No bundled font: fall through to the system face.
+            }
+        }
+        return Typeface.create("serif", Typeface.NORMAL);
+    }
+
     public ThorDeck(Context context) {
         super(context);
         setBackgroundColor(BG);
         stroke.setStyle(Paint.Style.STROKE);
-        text.setTypeface(Typeface.create("serif", Typeface.NORMAL));
+        text.setTypeface(deckTypeface(context));
         float bw = (W - 32 - 5 * 12) / 6f;
         for (int i = 0; i < buttons.length; i++) {
             float x = 16 + i * (bw + 12);

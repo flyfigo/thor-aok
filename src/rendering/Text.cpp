@@ -73,6 +73,26 @@ constexpr const char* kArialBold[] = {
     "/usr/share/fonts/liberation-sans/LiberationSans-Bold.ttf",
 };
 
+// Noto Sans SC, a free OFL font for Chinese. The repository never carries
+// the font file: the Android build carries its own copy beside the game's
+// data (game/fonts), like Arial, and package_data.py copies it there from
+// the computer when it can find it; on desktop it can also sit in the CD's
+// fonts folder, which FindFile's caller passes as font_dir. Single-face
+// OTF/TTF only -- a TTC collection would need a face index, which this
+// loader does not take. See docs/zh-cn.md.
+constexpr const char* kCjkRegular[] = {
+    "../fonts/NotoSansSC-Regular.otf",
+    "../fonts/NotoSansSC-Regular.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansSC-Regular.otf",
+    "/usr/share/fonts/truetype/noto/NotoSansSC-Regular.ttf",
+};
+constexpr const char* kCjkBold[] = {
+    "../fonts/NotoSansSC-Bold.otf",
+    "../fonts/NotoSansSC-Bold.ttf",
+    "/usr/share/fonts/opentype/noto/NotoSansSC-Bold.otf",
+    "/usr/share/fonts/truetype/noto/NotoSansSC-Bold.ttf",
+};
+
 struct Glyph {
     SDL_Rect rect{0, 0, 0, 0};   // in the atlas; empty for a blank glyph
     int left = 0;                // bitmap's offset from the pen
@@ -183,6 +203,64 @@ bool OpenFace(Face& face) {
     return true;
 }
 
+// The free CJK face, opened on demand at the pixel size a face needs it:
+// when a table face has no glyph for a code point (every Latin face here,
+// for Chinese), the glyph is drawn from Noto Sans SC instead of going
+// blank. One face per (size, bold) pair, kept for the run; nullptr when no
+// Noto Sans SC file could be found, in which case text renders as before.
+Face* CjkFace(int pixels, bool bold) {
+    static std::vector<Face> cjk;
+    for (Face& face : cjk) {
+        if (face.pixels == pixels && face.bold == bold && face.face != nullptr) return &face;
+    }
+    Face face;
+    face.family = "Noto Sans SC";
+    face.pixels = pixels;
+    face.bold = bold;
+    auto try_open = [&](const std::string& path) {
+        FILE* f = std::fopen(path.c_str(), "rb");
+        if (f == nullptr) return false;
+        std::fclose(f);
+        return FT_New_Face(S().library, path.c_str(), 0, &face.face) == 0;
+    };
+    bool opened = false;
+    // The CD's fonts folder first (desktop), then the game's fonts folder
+    // (Android) and the system's font folders.
+    const std::string in_font_dir =
+        S().font_dir + (bold ? "/NotoSansSC-Bold.otf" : "/NotoSansSC-Regular.otf");
+    if (try_open(in_font_dir)) {
+        opened = true;
+    } else {
+        for (const char* path : bold ? kCjkBold : kCjkRegular) {
+            if (try_open(path)) { opened = true; break; }
+        }
+    }
+    if (!opened && bold) {
+        // No bold face: draw the regular face emboldened, as GDI would.
+        face.embolden = true;
+        if (try_open(S().font_dir + "/NotoSansSC-Regular.otf")) {
+            opened = true;
+        } else {
+            for (const char* path : kCjkRegular) {
+                if (try_open(path)) { opened = true; break; }
+            }
+        }
+    }
+    if (!opened) return nullptr;
+    FT_Set_Pixel_Sizes(face.face, 0, static_cast<FT_UInt>(pixels));
+    const auto* os2 = static_cast<const TT_OS2*>(FT_Get_Sfnt_Table(face.face, FT_SFNT_OS2));
+    const int units = face.face->units_per_EM > 0 ? face.face->units_per_EM : 2048;
+    if (os2 != nullptr) {
+        face.ascent = (os2->usWinAscent * pixels + units / 2) / units;
+        face.descent = (os2->usWinDescent * pixels + units / 2) / units;
+    } else {
+        face.ascent = static_cast<int>(face.face->size->metrics.ascender >> 6);
+        face.descent = static_cast<int>(-face.face->size->metrics.descender >> 6);
+    }
+    cjk.push_back(std::move(face));
+    return &cjk.back();
+}
+
 // The font's VDMX entry for `ppem` -- the yMax and -yMin Windows uses for
 // tmAscent and tmDescent at that size -- if it has one.
 bool VdmxMetrics(FT_Face face, int ppem, int& ascent, int& descent) {
@@ -258,7 +336,21 @@ const Glyph& GlyphOf(Face& face, uint32_t codepoint) {
         return g;
     }
     auto it = face.other.find(codepoint);
-    if (it == face.other.end()) it = face.other.emplace(codepoint, Render(face, codepoint)).first;
+    if (it == face.other.end()) {
+        Glyph glyph;
+        if (face.face != nullptr && FT_Get_Char_Index(face.face, codepoint) == 0) {
+            // The face has no glyph for this code point -- every Latin face
+            // here, for Chinese -- so draw it from the free CJK face at the
+            // same size instead of leaving it blank. The CJK glyph shares
+            // this face's baseline, so it may sit a pixel off; the advance
+            // and width come from the CJK face, which is what Wrap measures.
+            Face* cjk = CjkFace(face.pixels, face.bold);
+            glyph = cjk != nullptr ? Render(*cjk, codepoint) : Render(face, codepoint);
+        } else {
+            glyph = Render(face, codepoint);
+        }
+        it = face.other.emplace(codepoint, glyph).first;
+    }
     return it->second;
 }
 
