@@ -31,9 +31,17 @@ def main():
     parser.add_argument('--out', default=os.path.join(HERE, 'build'),
                         help='where to write OpenAoK-data/')
     parser.add_argument('--hd', metavar='AGE2HD', help='from Age of Empires II HD instead of the CD')
+    parser.add_argument('--lang', default='en', metavar='LANG',
+                        help='language of the HD strings (a folder under resources/, '
+                             'e.g. zh for Chinese; default en; only with --hd)')
     args = parser.parse_args()
 
-    package_data.prepare(['--hd', args.hd] if args.hd else [])
+    extra = []
+    if args.hd:
+        extra = ['--hd', args.hd]
+        if args.lang != 'en':
+            extra += ['--lang', args.lang]
+    package_data.prepare(extra)
     folder = os.path.join(args.out, 'OpenAoK-data')
     packer = package_data.Packer()
     packer.lay_out(folder)

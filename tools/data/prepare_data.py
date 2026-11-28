@@ -15,6 +15,7 @@ and does nothing on later runs unless the CD's files change or --force is given.
 """
 import argparse
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -240,14 +241,29 @@ def run_extractors():
             fail('%s failed' % command[0])
 
 
-def prepare_hd(folder):
-    """Age of Empires II HD (Steam): its loose files laid out as the CD's."""
+def prepare_hd(folder, lang='en'):
+    """Age of Empires II HD (Steam): its loose files laid out as the CD's.
+
+    `lang` is the language of the HD strings: a folder under the HD copy's
+    resources/ (its key-value-strings-utf8.txt becomes strings.json). It
+    defaults to 'en'; pass 'zh' for Chinese when the HD copy ships Chinese
+    strings -- check what folders resources/ actually has, because Steam's HD
+    does not ship every language. The game itself stays the same; only the
+    interface strings change, and they only print once a CJK font is beside
+    the game's data (see docs/zh-cn.md).
+    """
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', lang):
+        fail('--lang must be one folder name, such as en or zh, not %r' % lang)
     common = os.path.join(folder, 'resources', '_common')
     dat = os.path.join(common, 'dat', 'empires2_x1_p1.dat')
-    strings = os.path.join(folder, 'resources', 'en', 'strings', 'key-value',
+    strings = os.path.join(folder, 'resources', lang, 'strings', 'key-value',
                            'key-value-strings-utf8.txt')
     for path in (dat, strings, os.path.join(common, 'drs', 'graphics')):
         if not os.path.exists(path):
+            if path == strings:
+                fail('%s not found: this HD copy has no %s strings under resources/; '
+                     'list resources/ to see which languages it ships, or leave --lang out '
+                     'for English' % (path, lang))
             fail('%s not found: give the Age2HD folder' % path)
     os.environ['AOE_DAT_PATH'] = dat
     os.environ['AOE_DAT_GV'] = 'TC'   # HD's dat is in The Conquerors' format
@@ -268,9 +284,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     parser.add_argument('--force', action='store_true', help='prepare again even if done')
     parser.add_argument('--hd', metavar='AGE2HD', help='prepare from Age of Empires II HD instead')
+    parser.add_argument('--lang', metavar='LANG', default='en',
+                        help='language of the HD strings (a folder under resources/, '
+                             'e.g. zh for Chinese; default en; only with --hd)')
     args = parser.parse_args()
     if args.hd:
-        prepare_hd(args.hd)
+        prepare_hd(args.hd, args.lang)
         return
 
     check_cd()
