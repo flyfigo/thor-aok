@@ -158,6 +158,16 @@ void Window::Clear(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 }
 
 void Window::Fit(int outer_w, int outer_h, SDL_Rect& out) const {
+    if (fill_window) {
+        // X Fold 6 half-fold: stretch the frame to fill the whole top area,
+        // no letterbox bars. Fit() is also used for pointer mapping, so the
+        // stretch keeps clicks lined up with what is drawn.
+        out.x = 0;
+        out.y = 0;
+        out.w = outer_w;
+        out.h = outer_h;
+        return;
+    }
     const double scale = std::min(static_cast<double>(outer_w) / game_w,
                                   static_cast<double>(outer_h) / game_h);
     out.w = static_cast<int>(std::lround(game_w * scale));
