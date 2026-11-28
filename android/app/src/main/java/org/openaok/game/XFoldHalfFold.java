@@ -43,6 +43,10 @@ import java.util.function.Consumer;
  * Not tested on a real X Fold 6: HALF_OPENED is typically reported only
  * around 70-110 degrees, OriginOS flex mode may vary, and re-parenting the
  * SDL surface can recreate it (SDL handles surfaceChanged).
+ *
+ * Diagnosis: OriginOS system hover can take over half-fold before the app
+ * sees it, so every WindowLayoutInfo is logged (tag ThorAoK) — not just
+ * the half-fold case — to show what the system actually reports.
  */
 final class XFoldHalfFold {
     private static final String TAG = "ThorAoK";
@@ -72,6 +76,7 @@ final class XFoldHalfFold {
     }
 
     void start() {
+        Log.i(TAG, "half-fold listener started");
         tracker.addListener(activity::runOnUiThread, listener);
     }
 
@@ -97,6 +102,25 @@ final class XFoldHalfFold {
     }
 
     private void onLayoutInfo(WindowLayoutInfo info) {
+        // Log everything the system reports, so a missing half-fold can be
+        // told apart from a half-fold that fails the checks below.
+        boolean sawFold = false;
+        for (DisplayFeature feature : info.getDisplayFeatures()) {
+            if (feature instanceof FoldingFeature) {
+                sawFold = true;
+                FoldingFeature fold = (FoldingFeature) feature;
+                Log.i(TAG, "layout: FoldingFeature state=" + fold.getState()
+                        + " orientation=" + fold.getOrientation()
+                        + " separating=" + fold.isSeparating()
+                        + " bounds=" + fold.getBounds());
+            } else {
+                Log.i(TAG, "layout: DisplayFeature " + feature.getClass().getSimpleName()
+                        + " bounds=" + feature.getBounds());
+            }
+        }
+        if (!sawFold) {
+            Log.i(TAG, "layout: no FoldingFeature, features=" + info.getDisplayFeatures().size());
+        }
         FoldingFeature fold = halfFoldFeature(info);
         if (fold == null) {
             exitHalfFold();
@@ -108,6 +132,7 @@ final class XFoldHalfFold {
         int top = bounds.top;
         int hingeH = bounds.height();
         if (top < windowH * MIN_SPLIT_FRACTION || top > windowH * MAX_SPLIT_FRACTION) {
+            Log.i(TAG, "layout: hinge outside 15%-85%, top=" + top + " windowH=" + windowH);
             exitHalfFold();
             return;
         }
