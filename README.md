@@ -50,7 +50,7 @@ Upstream OpenAoK plays from the original 1999 CD. Thor AoK adds a converter (`to
 | `drs/gamedata_x1/*.rms, *.per` | `gamedata.drs` under the 1999 ids; the scripts get the `random_map.def` include HD adds itself |
 | `terrain/textures/*.png` | `terrain.drs`: the textures cut into 97×49 isometric tiles in the game's palette |
 | `dat/empires2_x1_p1.dat` (The Conquerors' format) | read as is (genieutils `GV_TC`) |
-| `en/strings/key-value/key-value-strings-utf8.txt` | `strings.json` instead of LANGUAGE.DLL |
+| `en/strings/key-value/key-value-strings-utf8.txt` | `strings.json` instead of LANGUAGE.DLL (`--lang zh` for the Chinese strings, if your HD copy ships them; see docs/zh-cn.md) |
 | `sound/stream, civ, music/*.mp3` | the music under the CD's names |
 
 The game plays The Age of Kings' rules from The Conquerors' data: the 13 original civilisations, the original random maps and the computer player from HD's scripts (a few UserPatch commands are understood; rules using Conquerors-only units are skipped).
@@ -67,7 +67,7 @@ The game plays The Age of Kings' rules from The Conquerors' data: the 13 origina
 | **Go to** | A page with your buildings (Town Center, Barracks, Archery Range, Stable, Siege Workshop, Blacksmith, Market, Monastery, University, Castle, Dock, Mill, camps): a tap selects the next one and looks at it. |
 | **Game** | Objectives, tech tree, statistics, game time, menu. Beside the groups: find the selection, flare, game speed. Beside the mini-map: its normal, combat and economic modes and the last alert. |
 | **Mini-map** | Drawn by the engine's mini-map code (terrain, fog, units) with the view frame. |
-| **Languages** | Deck and launcher in English, Deutsch, Español, Français. The game's own text comes from your HD files (English). |
+| **Languages** | Deck and launcher in English, Deutsch, Español, Français, 中文 (简体). The game's own text comes from your HD files (English by default; `--lang zh` for Chinese, if your HD copy ships Chinese strings). |
 
 ![The deck of 0.3.0](thor/screenshots/deck-0.3.0.jpg)
 
