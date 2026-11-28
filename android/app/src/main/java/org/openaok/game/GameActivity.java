@@ -21,12 +21,17 @@ import org.libsdl.app.SDLActivity;
  * caught here and handed to the engine as the back key. When the game ends,
  * the process ends with it, so the next start loads everything afresh rather
  * than finding the last game's art in memory, made for a renderer since gone.
+ *
+ * vivo X Fold 6: without a second display, a half-folded inner screen
+ * splits the game in one Activity instead (XFoldHalfFold.java) — map on
+ * top, command deck below — and falls back to single-screen otherwise.
  */
 public class GameActivity extends SDLActivity implements InputManager.InputDeviceListener {
     private static native void nativeMouseAttached(boolean attached);
     /** Intent extra: true keeps the whole interface on the top screen, as upstream. */
     public static final String EXTRA_SINGLE = "single";
     private ThorScreens screens;
+    private XFoldHalfFold halfFold;
 
     @Override
     protected String[] getLibraries() {
@@ -38,7 +43,8 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         super.onCreate(savedInstanceState);
         // The AYN Thor: the interface goes to the deck on the second screen
         // and the map takes the whole top screen (src/thor/Thor.cpp).
-        boolean dual = !getIntent().getBooleanExtra(EXTRA_SINGLE, false) && ThorScreens.hasSecondScreen(this);
+        boolean single = getIntent().getBooleanExtra(EXTRA_SINGLE, false);
+        boolean dual = !single && ThorScreens.hasSecondScreen(this);
         try {
             ThorBridge.setDualScreen(dual);
         } catch (UnsatisfiedLinkError e) {
@@ -47,6 +53,13 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
         if (dual) {
             screens = new ThorScreens(this);
             screens.start();
+        } else if (!single) {
+            // vivo X Fold 6: no second display, but a half-folded inner
+            // screen splits into map on top and deck below, in one Activity
+            // (XFoldHalfFold.java). It sets the engine's dual-screen mode
+            // itself when half-folded, and restores single-screen otherwise.
+            halfFold = new XFoldHalfFold(this, mSurface, mLayout);
+            halfFold.start();
         }
         if (Build.VERSION.SDK_INT >= 33) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
@@ -63,6 +76,10 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
             screens.stop();
             screens = null;
         }
+        if (halfFold != null) {
+            halfFold.stop();
+            halfFold = null;
+        }
         super.onDestroy();
         System.exit(0);
     }
@@ -71,6 +88,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
     protected void onResume() {
         super.onResume();
         if (screens != null) screens.resume();
+        if (halfFold != null) halfFold.resume();
         inputs().registerInputDeviceListener(this, null);
         reportMouse();
     }
@@ -79,6 +97,7 @@ public class GameActivity extends SDLActivity implements InputManager.InputDevic
     protected void onPause() {
         inputs().unregisterInputDeviceListener(this);
         if (screens != null) screens.pause();
+        if (halfFold != null) halfFold.pause();
         super.onPause();
     }
 

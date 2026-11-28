@@ -83,3 +83,8 @@ android {
         checkReleaseBuilds false
     }
 }
+
+dependencies {
+    // vivo X Fold 6 half-fold mode: fold-state detection (FoldingFeature).
+    implementation 'androidx.window:window:1.4.0'
+}
