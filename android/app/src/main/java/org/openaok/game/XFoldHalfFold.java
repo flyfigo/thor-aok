@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.graphics.Rect;
 import android.os.Build;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -56,9 +55,6 @@ final class XFoldHalfFold {
     private static final float MAX_SPLIT_FRACTION = 0.85f;
     // Re-apply only when the split moved by more than this, in pixels.
     private static final int SPLIT_EPSILON_PX = 8;
-    // The deck keeps the full bottom-half height / design grid (proportions
-    // unchanged); only its view is made narrower and centred.
-    private static final float DECK_WIDTH_RATIO = 2f / 3f;
 
     private final Activity activity;
     private final View gameView;
@@ -173,8 +169,6 @@ final class XFoldHalfFold {
         }
         try {
             ThorBridge.setDualScreen(true);
-            // X Fold 6 only: stretch the map to fill the top area, no bars.
-            ThorBridge.setFillScreen(true);
         } catch (UnsatisfiedLinkError ignored) {
             // Engine not loaded; the deck will not start without it.
         }
@@ -198,20 +192,16 @@ final class XFoldHalfFold {
                 ViewGroup.LayoutParams.MATCH_PARENT, top));
         splitLayout.addView(hingeGap, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, hingeH));
-        // Keep the deck's full bottom-half height and its wide design grid
-        // (proportions unchanged); reduce only the view width and centre it.
+        splitLayout.addView(deck, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, bottomH));
+        // Wide bottom half (about 2504x1150): the deck switches to its wide grid.
         int bottomW = activity.getWindow().getDecorView().getWidth();
         if (bottomW > 0) deck.setDesignAspect(bottomW / (float) bottomH);
-        int deckW = bottomW > 0 ? (int) (bottomW * DECK_WIDTH_RATIO)
-                                : ViewGroup.LayoutParams.MATCH_PARENT;
-        LinearLayout.LayoutParams deckLp = new LinearLayout.LayoutParams(deckW, bottomH);
-        deckLp.gravity = Gravity.CENTER_HORIZONTAL;
-        splitLayout.addView(deck, deckLp);
         activity.setContentView(splitLayout);
         deck.start();
         halfFolded = true;
         splitY = top;
-        Log.i(TAG, "half-fold: map top " + top + "px, hinge " + hingeH + "px, deck bottom " + bottomH + "px, deck width " + deckW + "px");
+        Log.i(TAG, "half-fold: map top " + top + "px, hinge " + hingeH + "px, deck bottom " + bottomH + "px");
     }
 
     private void exitHalfFold() {
@@ -228,8 +218,6 @@ final class XFoldHalfFold {
         activity.setContentView(gameLayout);
         try {
             ThorBridge.setDualScreen(false);
-            // Restore the normal aspect-preserving fit when leaving half-fold.
-            ThorBridge.setFillScreen(false);
         } catch (UnsatisfiedLinkError ignored) {
         }
     }
