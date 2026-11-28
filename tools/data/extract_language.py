@@ -18,6 +18,14 @@ Output:
 
 Usage:
     python3 tools/data/extract_language.py [path/to/LANGUAGE.DLL]
+
+    python3 tools/data/extract_language.py [path/to/key-value-strings-utf8.txt]
+
+A .txt path is read as HD's key-value file, in whatever language it is
+written: pass the Chinese file (from the HD copy's resources/zh/ or
+whichever folder holds it) to write a Chinese strings.json. The engine
+prints those strings once a CJK font is beside the game's data; see
+docs/zh-cn.md.
 """
 import json
 import os

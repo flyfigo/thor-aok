@@ -10,7 +10,9 @@ namespace Rendering {
 //
 // LANGUAGE.DLL names every font (strings 110 to 211: face, point size,
 // style); the faces are on the CD (`original_game_1999/SYSTEM/FONTS`), all
-// but Arial, a Windows system font. Text is drawn as GDI draws it on a 96 DPI
+// but Arial, a Windows system font. A code point a face has no glyph for --
+// Chinese in any Latin face -- falls back to Noto Sans SC (free, OFL) when
+// its file is beside the game's data; see docs/zh-cn.md. Text is drawn as GDI draws it on a 96 DPI
 // screen with no smoothing: a size is MulDiv(points, 96, 72) pixels of em,
 // hinted, one bit per pixel, which FreeType's TrueType interpreter gives in
 // monochrome mode. Faces the CD has no bold for are emboldened as GDI
