@@ -87,4 +87,8 @@ android {
 dependencies {
     // vivo X Fold 6 half-fold mode: fold-state detection (FoldingFeature).
     implementation 'androidx.window:window:1.4.0'
+    // WindowInfoTrackerCallbackAdapter lives in the window-java artifact.
+    implementation 'androidx.window:window-java:1.0.0'
+    // androidx.core.util.Consumer used by the window-java callback API.
+    implementation 'androidx.core:core:1.8.0'
 }

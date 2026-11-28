@@ -91,12 +91,15 @@ public class CopyActivity extends Activity {
         layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setGravity(Gravity.CENTER);
-        layout.setBackgroundColor(Color.BLACK);
+        // 帝国时代2游戏画面作为启动背景（替代纯黑屏）
+        layout.setBackgroundResource(R.drawable.launcher_bg);
         layout.setPadding(96, 0, 96, 0);
         status = new TextView(this);
-        status.setTextColor(Color.rgb(230, 200, 120));
+        status.setTextColor(Color.rgb(245, 220, 150));
         status.setTextSize(18);
         status.setGravity(Gravity.CENTER);
+        // 文字投影，保证在游戏画面背景上可读
+        status.setShadowLayer(6, 2, 2, Color.BLACK);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
         bar.setVisibility(View.GONE);
@@ -111,10 +114,11 @@ public class CopyActivity extends Activity {
         play.setOnClickListener(v -> play());
         TextView title = new TextView(this);
         title.setText("THOR AoK");
-        title.setTextColor(Color.rgb(232, 176, 74));
+        title.setTextColor(Color.rgb(255, 200, 90));
         title.setTextSize(44);
         title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
         title.setGravity(Gravity.CENTER);
+        title.setShadowLayer(10, 3, 3, Color.BLACK);
         title.setPadding(0, 0, 0, 32);
         layout.addView(title);
         layout.addView(status);
