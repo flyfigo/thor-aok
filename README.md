@@ -71,6 +71,12 @@ The game plays The Age of Kings' rules from The Conquerors' data: the 13 origina
 
 ![The deck of 0.3.0](thor/screenshots/deck-0.3.0.jpg)
 
+## vivo X Fold 6 half-fold mode
+
+On a vivo X Fold 6, fold the inner screen halfway with the hinge horizontal, like a laptop: the top half shows the game map, the bottom half is the touch command deck. It is detected with Jetpack WindowManager (`FoldingFeature` `HALF_OPENED`, horizontal, separating); the split line is the hinge's own bounds, never a hardcoded half. Fully unfolded or folded closed, the game falls back to the normal single-screen interface. See [docs/xfold6-half-fold.md](docs/xfold6-half-fold.md).
+
+Not tested on a real X Fold 6: `HALF_OPENED` is typically reported only around 70–110 degrees, and OriginOS flex mode may vary.
+
 ## Sticks and buttons (0.2.0)
 
 | Control | Does |
