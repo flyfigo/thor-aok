@@ -55,6 +55,9 @@ final class XFoldHalfFold {
     private static final float MAX_SPLIT_FRACTION = 0.85f;
     // Re-apply only when the split moved by more than this, in pixels.
     private static final int SPLIT_EPSILON_PX = 8;
+    // 半折叠时功能区(deck)只占下半屏的 2/3（缩小三分之一），
+    // 省出的 1/3 补给游戏上半区，让地图画面更大。
+    private static final float DECK_HEIGHT_RATIO = 2f / 3f;
 
     private final Activity activity;
     private final View gameView;
@@ -167,6 +170,9 @@ final class XFoldHalfFold {
             exitHalfFold();
             return;
         }
+        // 功能区缩小三分之一，省出的空间补给游戏上半区。
+        int deckH = (int) (bottomH * DECK_HEIGHT_RATIO);
+        int mapH = windowH - hingeH - deckH;
         try {
             ThorBridge.setDualScreen(true);
         } catch (UnsatisfiedLinkError ignored) {
@@ -189,19 +195,19 @@ final class XFoldHalfFold {
         detach(hingeGap);
         splitLayout.removeAllViews();
         splitLayout.addView(gameView, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, top));
+                ViewGroup.LayoutParams.MATCH_PARENT, mapH));
         splitLayout.addView(hingeGap, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, hingeH));
         splitLayout.addView(deck, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, bottomH));
-        // Wide bottom half (about 2504x1150): the deck switches to its wide grid.
+                ViewGroup.LayoutParams.MATCH_PARENT, deckH));
+        // Wide bottom half: the deck switches to its wide grid.
         int bottomW = activity.getWindow().getDecorView().getWidth();
-        if (bottomW > 0) deck.setDesignAspect(bottomW / (float) bottomH);
+        if (bottomW > 0) deck.setDesignAspect(bottomW / (float) deckH);
         activity.setContentView(splitLayout);
         deck.start();
         halfFolded = true;
         splitY = top;
-        Log.i(TAG, "half-fold: map top " + top + "px, hinge " + hingeH + "px, deck bottom " + bottomH + "px");
+        Log.i(TAG, "half-fold: map top " + mapH + "px, hinge " + hingeH + "px, deck bottom " + deckH + "px (was " + bottomH + ")");
     }
 
     private void exitHalfFold() {
