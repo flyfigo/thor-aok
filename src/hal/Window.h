@@ -47,13 +47,13 @@ public:
 
     // Changes the game's screen size while running: the options screen.
     bool SetGameSize(int width, int height);
+    // Resize the frame to a given aspect ratio, keeping its current height.
+    // The half-fold top area is much wider than the frame made at startup;
+    // matching its aspect makes Fit() fill it edge to edge with no bars and
+    // no stretching (the picture keeps its true proportions).
+    void SetFrameAspect(int want_w, int want_h);
     // Whether the frame fills the desktop rather than a window of its size.
     bool Fullscreen() const;
-    // Fill the whole window with the frame, ignoring its aspect ratio, instead
-    // of the letterboxed fit. Used by the X Fold 6 half-fold top half: the map
-    // fills the area above the hinge with no black bars. Fit() is shared by
-    // drawing and pointer mapping, so clicks stay aligned when this is on.
-    void SetFill(bool on) { fill_window = on; }
     // A widescreen frame's width for `height` rows: the screen's own aspect
     // (the fullscreen window's, else the desktop's), never narrower than 4:3.
     int WideWidth(int height) const;
@@ -104,7 +104,6 @@ private:
     SDL_Texture*  frame    = nullptr;
     int game_w = 1024;
     int game_h = 768;
-    bool fill_window = false;
     bool held_mouse = false;
     int held_x = 0;
     int held_y = 0;
