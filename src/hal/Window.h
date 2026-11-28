@@ -1,5 +1,6 @@
 #pragma once
 #include <SDL2/SDL.h>
+#include <atomic>
 #include <string>
 
 /**
@@ -52,6 +53,11 @@ public:
     // A widescreen frame's width for `height` rows: the screen's own aspect
     // (the fullscreen window's, else the desktop's), never narrower than 4:3.
     int WideWidth(int height) const;
+    // Cover mode: scale the frame to fill the whole window (cropping the
+    // overflow) instead of letterboxing it. Used on the X Fold 6 half-fold's
+    // top area so the map fills it with no black bars and no distortion.
+    // Just a flag: no texture is recreated, safe to set from any thread.
+    void SetCover(bool on) { cover.store(on, std::memory_order_relaxed); }
 
     // Starts a frame: everything after this draws into the game's frame.
     void BeginFrame();
@@ -99,6 +105,7 @@ private:
     SDL_Texture*  frame    = nullptr;
     int game_w = 1024;
     int game_h = 768;
+    std::atomic<bool> cover{false};
     bool held_mouse = false;
     int held_x = 0;
     int held_y = 0;

@@ -173,6 +173,8 @@ final class XFoldHalfFold {
         if (halfFolded && Math.abs(mapH - splitY) <= SPLIT_EPSILON_PX) return;
         try {
             ThorBridge.setDualScreen(true);
+            // Fill the top area with the map instead of letterboxing it.
+            ThorBridge.setCover(true);
         } catch (UnsatisfiedLinkError ignored) {
             // Engine not loaded; the deck will not start without it.
         }
@@ -222,6 +224,8 @@ final class XFoldHalfFold {
         activity.setContentView(gameLayout);
         try {
             ThorBridge.setDualScreen(false);
+            // Restore the normal letterboxed fit for single-screen play.
+            ThorBridge.setCover(false);
         } catch (UnsatisfiedLinkError ignored) {
         }
     }

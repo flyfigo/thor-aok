@@ -23,6 +23,7 @@
 #include "ecs/Techs.h"
 #include "hal/GraphicCache.h"
 #include "hal/SlpFile.h"
+#include "hal/Window.h"
 #include "rendering/HudLayout.h"
 #include "rendering/Renderer.h"
 #include "rendering/UIRenderer.h"
@@ -418,6 +419,13 @@ extern "C" {
 
 JNIEXPORT void JNICALL Java_org_openaok_game_ThorBridge_setDualScreen(JNIEnv*, jclass, jboolean on) {
     Thor::SetDual(on == JNI_TRUE);
+}
+
+// X Fold 6 half-fold only: cover the top area with the map (no black bars,
+// no distortion). Separate from setDualScreen so the AYN Thor's real second
+// display and ordinary single-screen play keep their letterboxed fit.
+JNIEXPORT void JNICALL Java_org_openaok_game_ThorBridge_setCover(JNIEnv*, jclass, jboolean on) {
+    if (HAL::Window* window = HAL::MainWindow()) window->SetCover(on == JNI_TRUE);
 }
 
 JNIEXPORT void JNICALL Java_org_openaok_game_ThorBridge_pushCommand(JNIEnv*, jclass, jint type, jint a, jint b) {

@@ -158,8 +158,12 @@ void Window::Clear(uint8_t r, uint8_t g, uint8_t b, uint8_t a) {
 }
 
 void Window::Fit(int outer_w, int outer_h, SDL_Rect& out) const {
-    const double scale = std::min(static_cast<double>(outer_w) / game_w,
-                                  static_cast<double>(outer_h) / game_h);
+    const double sx = static_cast<double>(outer_w) / game_w;
+    const double sy = static_cast<double>(outer_h) / game_h;
+    // Cover fills the whole area (cropping the overflow) with no black bars;
+    // fit keeps the whole frame visible with letterbox bars. Both preserve
+    // the frame's aspect, so neither ever distorts the picture.
+    const double scale = cover.load(std::memory_order_relaxed) ? std::max(sx, sy) : std::min(sx, sy);
     out.w = static_cast<int>(std::lround(game_w * scale));
     out.h = static_cast<int>(std::lround(game_h * scale));
     out.x = (outer_w - out.w) / 2;
