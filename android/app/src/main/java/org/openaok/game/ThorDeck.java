@@ -25,7 +25,8 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Command deck for the AYN Thor's bottom screen (display 4, 1240x1080).
+ * Command deck for the AYN Thor's bottom screen (display 4, 1240x1080),
+ * and for the vivo X Fold 6 half-fold bottom half (wide grid).
  *
  * Drawn with the game's own interface art, read from the player's game files
  * (the top bar, the parchment and the stone of interfac.drs 51141+, one per
@@ -41,10 +42,22 @@ import java.util.Map;
  * is the engine's snapshot (src/thor/Thor.cpp); every press goes back as a
  * command the engine runs through its own panel code.
  *
- * Laid out on a 1240x1080 grid and scaled to the view.
+ * Laid out on a design grid proportional to W/H (1240x1080 standard,
+ * 2200x1080 wide), scaled and centred in the view; see setDesignAspect().
  */
 public class ThorDeck extends View {
-    private static final int W = 1240, H = 1080;
+    // Design grid: every layout rect below is proportional to W/H, not fixed
+    // pixels. Standard grid 1240x1080 (AYN Thor bottom screen); wide mode
+    // uses 2200x1080 for the vivo X Fold 6 half-fold bottom half, which is
+    // much wider than tall. layoutDesign() recomputes all rects from W/H.
+    private static final int DESIGN_W = 1240, DESIGN_H = 1080;
+    private static final int WIDE_W = 2200, WIDE_H = 1080;
+    // Wide mode switches on when the view is at least 1.8x as wide as tall.
+    private static final float WIDE_ASPECT = 1.8f;
+    private int W = DESIGN_W, H = DESIGN_H;
+    private boolean wide;
+    // Scale and centring of the design grid inside the actual view.
+    private float s = 1f, ox, oy;
     private static final long POLL_MS = 50, HOLD_MS = 420;
 
     // Colours: dark panels, thin lines, amber for what can be pressed.
@@ -88,19 +101,18 @@ public class ThorDeck extends View {
     private static final long CONFIRM_MS = 3000;
     private long deleteArmedUntil;
 
-    // Layout, on the 1240x1080 grid
-    private float s = 1f;
-    private final RectF header = new RectF(0, 0, W, 84);
-    private final RectF mapPanel = new RectF(16, 96, 640, 404);
-    private final RectF mapArea = new RectF(24, 104, 632, 396);
+    // Layout rects, all computed by layoutDesign() from W/H (see above).
+    private final RectF header = new RectF();
+    private final RectF mapPanel = new RectF();
+    private final RectF mapArea = new RectF();
     private final RectF[] mapButtons = new RectF[4];          // normal, combat, economic, last alert
-    private final RectF selPanel = new RectF(724, 96, 1224, 404);
+    private final RectF selPanel = new RectF();
     private final RectF[] buttons = new RectF[6];
     private final RectF[] groups = new RectF[4];
     private final RectF[] small = new RectF[4];               // find selection, flare, slower, faster
-    private final RectF speedBox = new RectF(1020, 494, 1152, 556);
+    private final RectF speedBox = new RectF();
     private final RectF[] tabs = new RectF[3];
-    private final RectF grid = new RectF(16, 618, 1224, 1064);
+    private final RectF grid = new RectF();
     private final RectF[] tiles = new RectF[15];
     private final RectF[] queueRects = new RectF[15];
     private int[] queueSlot = new int[15];
@@ -154,26 +166,69 @@ public class ThorDeck extends View {
         setBackgroundColor(BG);
         stroke.setStyle(Paint.Style.STROKE);
         text.setTypeface(deckTypeface(context));
-        float bw = (W - 32 - 5 * 12) / 6f;
+        layoutDesign();
+        for (int i = 0; i < 15; i++) queueRects[i] = new RectF();
+    }
+
+    /**
+     * (Re)compute every layout rect proportionally from the design grid
+     * W/H. All literals below are the standard 1240x1080 coordinates
+     * scaled by kx = W/1240 and ky = H/1080, so the same code lays out
+     * both the Thor bottom screen and the wider X Fold 6 bottom half.
+     */
+    private void layoutDesign() {
+        float kx = W / 1240f, ky = H / 1080f;
+        header.set(0, 0, W, 84 * ky);
+        mapPanel.set(16 * kx, 96 * ky, 640 * kx, 404 * ky);
+        mapArea.set(24 * kx, 104 * ky, 632 * kx, 396 * ky);
+        selPanel.set(724 * kx, 96 * ky, 1224 * kx, 404 * ky);
+        speedBox.set(1020 * kx, 494 * ky, 1152 * kx, 556 * ky);
+        grid.set(16 * kx, 618 * ky, 1224 * kx, 1064 * ky);
+        float bw = (W - 32 * kx - 5 * 12 * kx) / 6f;
         for (int i = 0; i < buttons.length; i++) {
-            float x = 16 + i * (bw + 12);
-            buttons[i] = new RectF(x, 414, x + bw, 486);
+            float x = 16 * kx + i * (bw + 12 * kx);
+            if (buttons[i] == null) buttons[i] = new RectF();
+            buttons[i].set(x, 414 * ky, x + bw, 486 * ky);
         }
         for (int i = 0; i < 4; i++) {
-            mapButtons[i] = new RectF(648, 96 + i * 78, 716, 96 + i * 78 + 74);
-            groups[i] = new RectF(16 + i * 158, 494, 16 + i * 158 + 148, 556);
+            if (mapButtons[i] == null) mapButtons[i] = new RectF();
+            mapButtons[i].set(648 * kx, (96 + i * 78) * ky, 716 * kx, (96 + i * 78 + 74) * ky);
+            if (groups[i] == null) groups[i] = new RectF();
+            groups[i].set((16 + i * 158) * kx, 494 * ky, (16 + i * 158 + 148) * kx, 556 * ky);
         }
-        small[0] = new RectF(656, 494, 826, 556);
-        small[1] = new RectF(836, 494, 944, 556);
-        small[2] = new RectF(954, 494, 1016, 556);
-        small[3] = new RectF(1156, 494, 1224, 556);
-        for (int i = 0; i < 3; i++) tabs[i] = new RectF(16 + i * 406, 564, 16 + i * 406 + 396, 610);
+        float[][] sm = {{656, 494, 826, 556}, {836, 494, 944, 556}, {954, 494, 1016, 556}, {1156, 494, 1224, 556}};
+        for (int i = 0; i < 4; i++) {
+            if (small[i] == null) small[i] = new RectF();
+            small[i].set(sm[i][0] * kx, sm[i][1] * ky, sm[i][2] * kx, sm[i][3] * ky);
+        }
+        for (int i = 0; i < 3; i++) {
+            if (tabs[i] == null) tabs[i] = new RectF();
+            tabs[i].set((16 + i * 406) * kx, 564 * ky, (16 + i * 406 + 396) * kx, 610 * ky);
+        }
         float tw = (grid.width() - 4 * 10) / 5f, th = (grid.height() - 2 * 10) / 3f;
         for (int i = 0; i < 15; i++) {
             float x = grid.left + (i % 5) * (tw + 10), y = grid.top + (i / 5) * (th + 10);
-            tiles[i] = new RectF(x, y, x + tw, y + th);
+            if (tiles[i] == null) tiles[i] = new RectF();
+            tiles[i].set(x, y, x + tw, y + th);
         }
-        for (int i = 0; i < 15; i++) queueRects[i] = new RectF();
+    }
+
+    /**
+     * Switch the design grid for the view's aspect ratio: a wide view
+     * (the X Fold 6 half-fold bottom half, about 2504x1150) gets the
+     * 2200x1080 grid so the deck uses the width instead of sitting
+     * centred in a narrow column; anything narrower keeps the standard
+     * 1240x1080 grid. Called by the host when the bottom half is sized.
+     */
+    void setDesignAspect(float aspect) {
+        boolean wantWide = aspect >= WIDE_ASPECT;
+        if (wantWide == wide) return;
+        wide = wantWide;
+        W = wide ? WIDE_W : DESIGN_W;
+        H = wide ? WIDE_H : DESIGN_H;
+        layoutDesign();
+        requestLayout();
+        invalidate();
     }
 
     void start() {
@@ -300,12 +355,18 @@ public class ThorDeck extends View {
 
     @Override
     protected void onSizeChanged(int w, int hh, int ow, int oh) {
+        // Scale the design grid to the view and centre it: a wide view
+        // (X Fold 6 bottom half) would otherwise pin the deck to the
+        // top-left and leave the right side empty.
         s = Math.min(w / (float) W, hh / (float) H);
+        ox = (w - W * s) / 2f;
+        oy = (hh - H * s) / 2f;
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         canvas.save();
+        canvas.translate(ox, oy);
         canvas.scale(s, s);
         if (!inGame) {
             drawIdle(canvas);
@@ -698,7 +759,7 @@ public class ThorDeck extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        float x = e.getX() / s, y = e.getY() / s;
+        float x = (e.getX() - ox) / s, y = (e.getY() - oy) / s;
         switch (e.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 pressedTile = -1;
